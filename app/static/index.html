@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriGuard AI — Multimodal Fake News &amp; Deepfake Detector</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2e;
+      --panel-alt: #18223d;
+      --border: #263459;
+      --text: #e6ecff;
+      --muted: #93a4cc;
+      --accent: #4f8cff;
+      --accent-hover: #3a76eb;
+      --good: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #152142, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.9);
+      backdrop-filter: blur(8px);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f8cff, #7c3aed);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header-controls input[type="password"] {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 240px;
+    }
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .hidden { display: none !important; }
+    textarea, input[type="text"], input[type="file"] {
+      width: 100%;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    label { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 6px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .btn-secondary {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .verdict-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px;
+      border-radius: var(--radius);
+      background: var(--panel-alt);
+      border-left: 5px solid var(--accent);
+      margin-bottom: 16px;
+    }
+    .verdict-LOW { border-left-color: var(--good); }
+    .verdict-MEDIUM { border-left-color: var(--warn); }
+    .verdict-HIGH { border-left-color: var(--bad); }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill-LOW { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .pill-MEDIUM { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .pill-HIGH { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+    .score-big { font-size: 34px; font-weight: 800; }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .metric-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .media-compare {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .media-compare img, .media-compare video {
+      width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #060913;
+      border: 1px solid var(--border);
+    }
+    ul.flag-list { padding-left: 18px; margin: 8px 0; }
+    ul.flag-list li { margin: 6px 0; color: #d5e0ff; font-size: 14px; }
+    .agent-step {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 14px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    a { color: #7cb0ff; }
+    .error-box {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">VG</div>
+      <div>
+        <h1>VeriGuard AI — Multimodal Fake News Detector</h1>
+        <p>Text Ensemble + Image Forensics/OCR + Whisper Audio/Video + Multi-Agent Verification</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <label class="toggle-label">
+        <input type="checkbox" id="useAgents" checked />
+        Enable Multi-Agent Web Verification
+      </label>
+      <input type="password" id="geminiKey" placeholder="Optional Gemini API Key (for Gemini Vision/LLM)" />
+    </div>
+  </header>
+
+  <main>
+    <section class="stats-grid" id="statsGrid">
+      <div class="stat-card"><div class="stat-label">Total Scans</div><div class="stat-value" id="statTotal">0</div></div>
+      <div class="stat-card"><div class="stat-label">Fake / High Risk</div><div class="stat-value" id="statFake">0</div></div>
+      <div class="stat-card"><div class="stat-label">Verified Real</div><div class="stat-value" id="statReal">0</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Credibility</div><div class="stat-value" id="statAvg">0%</div></div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="text">Text / Headline</button>
+      <button class="tab-btn" data-tab="image">Image / Screenshot</button>
+      <button class="tab-btn" data-tab="audio">Audio Clip</button>
+      <button class="tab-btn" data-tab="video">Video Clip</button>
+      <button class="tab-btn" data-tab="facts">Fact-Check DB</button>
+      <button class="tab-btn" data-tab="history">History</button>
+    </div>
+
+    <div id="errorBox" class="error-box hidden"></div>
+
+    <!-- TEXT TAB -->
+    <section id="tab-text" class="card tab-panel">
+      <label for="textTitle">Optional Headline / Title</label>
+      <input type="text" id="textTitle" placeholder="e.g., Central Bank Policy Announcement" />
+      <label for="textInput">News Article, Claim, or Social Media Post</label>
+      <textarea id="textInput" placeholder="Paste any headline, viral claim, or news paragraph to verify..."></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" id="btnAnalyzeText" onclick="analyzeText()">Analyze Text</button>
+        <button class="btn-secondary" onclick="fillSample('fake')">Load Fake Sample</button>
+        <button class="btn-secondary" onclick="fillSample('real')">Load Real Sample</button>
+      </div>
+    </section>
+
+    <!-- IMAGE TAB -->
+    <section id="tab-image" class="card tab-panel hidden">
+      <label for="imageFile">Upload News Screenshot, Meme, or Photo (PNG, JPG, WEBP)</label>
+      <input type="file" id="imageFile" accept="image/*" />
+      <label for="imageContext">Optional Caption or Headline Override</label>
+      <input type="text" id="imageContext" placeholder="Optional extra claim text associated with the image" />
+      <div class="btn-row">
+        <button class="btn-primary" id="btnAnalyzeImage" onclick="analyzeImage()">Run OCR + Image Forensics</button>
+      </div>
+    </section>
+
+    <!-- AUDIO TAB -->
+    <section id="tab-audio" class="card tab-panel hidden">
+      <label for="audioFile">Upload Audio News Clip or Voice Recording (WAV, MP3, M4A, OGG, FLAC)</label>
+      <input type="file" id="audioFile" accept="audio/*" />
+      <label for="audioContext">Optional Context / Claim Description</label>
+      <input type="text" id="audioContext" placeholder="Optional context if the clip has non-English or background audio" />
+      <div class="btn-row">
+        <button class="btn-primary" id="btnAnalyzeAudio" onclick="analyzeAudio()">Transcribe (Whisper) + Analyze Audio</button>
+      </div>
+    </section>
+
+    <!-- VIDEO TAB -->
+    <section id="tab-video" class="card tab-panel hidden">
+      <label for="videoFile">Upload Video Clip (MP4, MOV, AVI, MKV, WEBM)</label>
+      <input type="file" id="videoFile" accept="video/*" />
+      <label for="videoContext">Optional Context / Headline</label>
+      <input type="text" id="videoContext" placeholder="Optional headline or context about the video" />
+      <div class="btn-row">
+        <button class="btn-primary" id="btnAnalyzeVideo" onclick="analyzeVideo()">Analyze Video (Frames + OCR + Audio)</button>
+      </div>
+    </section>
+
+    <!-- FACT CHECKS TAB -->
+    <section id="tab-facts" class="card tab-panel hidden">
+      <div class="btn-row" style="justify-content: space-between;">
+        <h3 style="margin:0;">Seeded Fact-Check Knowledge Base</h3>
+        <input type="text" id="factSearch" placeholder="Search claims..." style="max-width:260px; margin:0;" oninput="loadFactChecks()" />
+      </div>
+      <div style="overflow-x:auto; margin-top:12px;">
+        <table>
+          <thead><tr><th>Claim</th><th>Verdict</th><th>Source</th><th>Explanation</th></tr></thead>
+          <tbody id="factTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section id="tab-history" class="card tab-panel hidden">
+      <div class="btn-row" style="justify-content: space-between; margin-bottom:10px;">
+        <h3 style="margin:0;">Recent Multimodal Scans</h3>
+        <div class="btn-row" style="margin:0;">
+          <a class="btn-secondary" href="/api/export?format=csv" style="text-decoration:none;">Export CSV</a>
+          <a class="btn-secondary" href="/api/export?format=json" target="_blank" style="text-decoration:none;">Export JSON</a>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>ID</th><th>Modality</th><th>Title / Snippet</th><th>Score</th><th>Verdict</th><th>Time</th></tr></thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RESULTS PANEL -->
+    <section id="resultsPanel" class="card hidden">
+      <div id="verdictBanner" class="verdict-banner">
+        <div>
+          <span id="resModalityPill" class="pill pill-MEDIUM">TEXT</span>
+          <span id="resRiskPill" class="pill pill-MEDIUM" style="margin-left:6px;">MEDIUM RISK</span>
+          <h2 id="resVerdict" style="margin:8px 0 4px;">Verdict</h2>
+          <p id="resSummary" style="margin:0; color: var(--muted); max-width:740px;"></p>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px; color:var(--muted);">CREDIBILITY SCORE</div>
+          <div id="resScore" class="score-big">0%</div>
+        </div>
+      </div>
+
+      <div class="metrics-grid" id="metricsGrid"></div>
+
+      <div id="extractedBox" class="metric-box hidden" style="margin-bottom:14px;">
+        <div class="stat-label">Extracted Text / Speech Transcript</div>
+        <p id="extractedContent" style="margin:8px 0 0; line-height:1.5;"></p>
+      </div>
+
+      <div id="mediaCompare" class="media-compare hidden"></div>
+
+      <div style="margin-top:14px;">
+        <h3 style="margin-bottom:6px;">Forensic &amp; Linguistic Signals</h3>
+        <ul id="flagList" class="flag-list"></ul>
+      </div>
+
+      <div id="agentSection" class="hidden" style="margin-top:18px;">
+        <h3 style="margin-bottom:8px;">Multi-Agent Investigation &amp; Evidence</h3>
+        <div id="agentTimeline"></div>
+        <div id="agentCitations" style="margin-top:10px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const tabs = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+
+    tabs.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabs.forEach(b => b.classList.remove("active"));
+        panels.forEach(p => p.classList.add("hidden"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.getElementById(`tab-${target}`).classList.remove("hidden");
+        if (target === "facts") loadFactChecks();
+        if (target === "history") loadHistory();
+      });
+    });
+
+    function showError(msg) {
+      const box = document.getElementById("errorBox");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+      } else {
+        box.classList.remove("hidden");
+        box.textContent = msg;
+      }
+    }
+
+    function fillSample(kind) {
+      if (kind === "fake") {
+        document.getElementById("textTitle").value = "Viral Social Post";
+        document.getElementById("textInput").value = "SHOCKING BOMBSHELL: 5G towers are secretly radiating citizens with bioweapons! Share immediately before deleted!";
+      } else {
+        document.getElementById("textTitle").value = "Monetary Policy Report";
+        document.getElementById("textInput").value = "Federal Reserve holds benchmark interest rate steady at 5.25 percent following policy meeting, according to Reuters.";
+      }
+    }
+
+    async function refreshStats() {
+      try {
+        const res = await fetch("/api/stats");
+        const s = await res.json();
+        document.getElementById("statTotal").textContent = s.total_scanned;
+        document.getElementById("statFake").textContent = s.fake_detected;
+        document.getElementById("statReal").textContent = s.verified_count;
+        document.getElementById("statAvg").textContent = `${s.avg_credibility}%`;
+      } catch {}
+    }
+
+    async function analyzeText() {
+      showError(null);
+      const text = document.getElementById("textInput").value.trim();
+      if (!text) return showError("Please enter text or a headline to analyze.");
+      const btn = document.getElementById("btnAnalyzeText");
+      btn.disabled = true;
+      btn.textContent = "Analyzing...";
+      try {
+        const res = await fetch("/api/analyze/text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            title: document.getElementById("textTitle").value,
+            use_agents: document.getElementById("useAgents").checked,
+            gemini_api_key: document.getElementById("geminiKey").value || null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Text analysis failed");
+        renderResult(data);
+        refreshStats();
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyze Text";
+      }
+    }
+
+    async function analyzeMedia(endpoint, fileInputId, contextFieldName, contextInputId, btnId, btnLabel) {
+      showError(null);
+      const fileInput = document.getElementById(fileInputId);
+      if (!fileInput.files.length) return showError("Please select a file first.");
+      const btn = document.getElementById(btnId);
+      btn.disabled = true;
+      btn.textContent = "Processing...";
+      try {
+        const fd = new FormData();
+        fd.append("file", fileInput.files[0]);
+        fd.append(contextFieldName, document.getElementById(contextInputId).value);
+        fd.append("use_agents", document.getElementById("useAgents").checked);
+        const key = document.getElementById("geminiKey").value;
+        if (key) fd.append("gemini_api_key", key);
+
+        const res = await fetch(endpoint, { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Analysis failed");
+        renderResult(data);
+        refreshStats();
+      } catch (e) {
+        showError(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = btnLabel;
+      }
+    }
+
+    const analyzeImage = () => analyzeMedia("/api/analyze/image", "imageFile", "custom_headline", "imageContext", "btnAnalyzeImage", "Run OCR + Image Forensics");
+    const analyzeAudio = () => analyzeMedia("/api/analyze/audio", "audioFile", "context_text", "audioContext", "btnAnalyzeAudio", "Transcribe (Whisper) + Analyze Audio");
+    const analyzeVideo = () => analyzeMedia("/api/analyze/video", "videoFile", "context_text", "videoContext", "btnAnalyzeVideo", "Analyze Video (Frames + OCR + Audio)");
+
+    function renderResult(data) {
+      const panel = document.getElementById("resultsPanel");
+      panel.classList.remove("hidden");
+
+      const banner = document.getElementById("verdictBanner");
+      banner.className = `verdict-banner verdict-${data.risk_level}`;
+
+      document.getElementById("resModalityPill").textContent = (data.input_type || "text").toUpperCase();
+      const riskPill = document.getElementById("resRiskPill");
+      riskPill.className = `pill pill-${data.risk_level}`;
+      riskPill.textContent = `${data.risk_level} RISK`;
+
+      document.getElementById("resVerdict").textContent = data.verdict;
+      document.getElementById("resSummary").textContent = data.summary || "";
+      document.getElementById("resScore").textContent = `${data.credibility_score}%`;
+
+      const metricsGrid = document.getElementById("metricsGrid");
+      const metrics = [
+        { label: "ML Ensemble Score", val: `${data.ml_score ?? 50}%` },
+        { label: "Sensationalism Index", val: `${data.sensationalism_score ?? 0}%` },
+      ];
+      if (data.tamper_score !== undefined) {
+        metrics.push({ label: "Media Tamper Anomaly", val: `${data.tamper_score}%` });
+      }
+      if (data.duration_seconds !== undefined) {
+        metrics.push({ label: "Audio Duration", val: `${data.duration_seconds}s` });
+      }
+      if (data.video_metadata && data.video_metadata.duration_seconds !== undefined) {
+        metrics.push({ label: "Video Duration", val: `${data.video_metadata.duration_seconds}s (${data.video_metadata.resolution})` });
+      }
+      metricsGrid.innerHTML = metrics.map(m =>
+        `<div class="metric-box"><div class="stat-label">${m.label}</div><div style="font-size:20px;font-weight:700;margin-top:4px;">${m.val}</div></div>`
+      ).join("");
+
+      const extractedBox = document.getElementById("extractedBox");
+      const extractedText = data.extracted_text || data.transcript || data.combined_text || "";
+      if (extractedText) {
+        extractedBox.classList.remove("hidden");
+        let textDesc = extractedText;
+        if (data.input_type === "video") {
+          textDesc = `[OCR]: ${data.ocr_text || "None"} | [Whisper Transcript]: ${data.transcript || "None"}`;
+        }
+        document.getElementById("extractedContent").textContent = textDesc;
+      } else {
+        extractedBox.classList.add("hidden");
+      }
+
+      const mediaCompare = document.getElementById("mediaCompare");
+      mediaCompare.innerHTML = "";
+      if (data.input_type === "image") {
+        mediaCompare.classList.remove("hidden");
+        mediaCompare.innerHTML = `
+          <div><div class="stat-label">Uploaded Image</div><img src="${data.image_url}" alt="Uploaded" /></div>
+          <div><div class="stat-label">ELA Forensics Heatmap</div><img src="${data.ela_b64 || data.ela_image_url}" alt="ELA Heatmap" /></div>
+        `;
+      } else if (data.input_type === "audio") {
+        mediaCompare.classList.remove("hidden");
+        mediaCompare.innerHTML = `<div><div class="stat-label">Audio Playback</div><audio controls src="${data.media_url}" style="width:100%;margin-top:8px;"></audio></div>`;
+      } else if (data.input_type === "video") {
+        mediaCompare.classList.remove("hidden");
+        mediaCompare.innerHTML = `
+          <div><div class="stat-label">Uploaded Video</div><video controls src="${data.media_url}"></video></div>
+          ${data.ela_b64 ? `<div><div class="stat-label">Keyframe ELA Heatmap</div><img src="${data.ela_b64}" alt="Keyframe ELA" /></div>` : ""}
+        `;
+      } else {
+        mediaCompare.classList.add("hidden");
+      }
+
+      const flagList = document.getElementById("flagList");
+      flagList.innerHTML = (data.flags || []).map(f => `<li>${f}</li>`).join("");
+
+      const agentSection = document.getElementById("agentSection");
+      const timeline = document.getElementById("agentTimeline");
+      const citations = document.getElementById("agentCitations");
+      if (data.agent_report) {
+        agentSection.classList.remove("hidden");
+        timeline.innerHTML = (data.agent_report.agent_timeline || []).map(step =>
+          `<div class="agent-step"><strong>${step.agent}</strong> (${step.duration})<br/>${step.action} — <span style="color:var(--muted);">${step.findings}</span></div>`
+        ).join("");
+        const cites = data.agent_report.evidence_citations || [];
+        citations.innerHTML = cites.length
+          ? `<div class="stat-label" style="margin-bottom:6px;">Evidence Citations</div>` + cites.map(c =>
+              `<div style="font-size:13px;margin:4px 0;">• <a href="${c.url}" target="_blank">${c.title || c.url}</a> — ${c.relevance || ""}</div>`
+            ).join("")
+          : "";
+      } else {
+        agentSection.classList.add("hidden");
+      }
+      panel.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function loadFactChecks() {
+      const q = document.getElementById("factSearch").value;
+      const res = await fetch(`/api/fact-checks?q=${encodeURIComponent(q)}`);
+      const rows = await res.json();
+      document.getElementById("factTableBody").innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.claim}</td>
+          <td><strong>${r.verdict}</strong></td>
+          <td>${r.source}</td>
+          <td style="color:var(--muted);">${r.explanation || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/history?limit=30");
+      const rows = await res.json();
+      document.getElementById("historyTableBody").innerHTML = rows.map(r => `
+        <tr>
+          <td>#${r.id}</td>
+          <td>${(r.input_type || "").toUpperCase()}</td>
+          <td>${r.title || ""}</td>
+          <td><strong>${r.credibility_score}%</strong></td>
+          <td><span class="pill pill-${r.risk_level}">${r.verdict}</span></td>
+          <td style="color:var(--muted);">${r.created_at}</td>
+        </tr>
+      `).join("");
+    }
+
+    refreshStats();
+  </script>
+</body>
+</html>

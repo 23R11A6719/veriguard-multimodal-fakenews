@@ -1,0 +1,20 @@
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Generated runtime data, uploads, and cached Whisper weights
+app/uploads/
+app/data/whisper_cache/
+app/data/*.db
+app/data/*.pkl
+
+# Environment secrets
+.env
+*.key
